@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FutureHome 星闪家居</title>
+  <link rel="stylesheet" href="./style.css">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src wss://*.emqxsl.cn:8084; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <script src="./mqtt.min.js" defer></script>
+  <script src="./cloud.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <div class="brand">FutureHome</div>
+        <h1>星闪家居</h1>
+        <p id="connection" class="connection" role="status">等待网关连接</p>
+      </div>
+      <div class="clock"><strong id="clock">--:--</strong><span id="date">等待网关校时</span></div>
+    </header>
+    <details id="cloud-settings" class="cloud-settings" open>
+      <summary>公网连接</summary>
+      <form id="cloud-form" autocomplete="off">
+        <label>MQTT 地址<input id="cloud-host" required maxlength="96" placeholder="部署的 emqxsl.cn 地址" spellcheck="false" autocapitalize="none"></label>
+        <label>手机端账号<input id="cloud-user" required maxlength="32" spellcheck="false" autocapitalize="none"></label>
+        <label>MQTT 密码<input id="cloud-password" required maxlength="64" type="password" autocomplete="off"></label>
+        <div class="cloud-buttons">
+          <button type="submit" class="primary">连接</button>
+          <button id="cloud-disconnect" type="button" disabled>断开</button>
+        </div>
+      </form>
+      <p id="cloud-status" role="status">通过加密 WebSocket 连接 EMQX</p>
+    </details>
+    <section class="environment" aria-label="实时环境">
+      <div class="section-head"><h2>家里的空气</h2><span id="n2" class="node">N2 · 未知</span></div>
+      <div class="metrics">
+        <div><span>室温</span><strong id="temp">—</strong><small>°C</small></div>
+        <div><span>相对湿度</span><strong id="humidity">—</strong><small>%</small></div>
+        <div><span>环境照度</span><strong id="lux">—</strong><small>lx</small></div>
+      </div>
+      <div class="air"><span>TVOC 原始值 <b id="tvoc">—</b></span><span>甲醛原始值 <b id="hcho">—</b></span><span>CO₂eq <b id="co2">—</b> ppm</span></div>
+      <div class="water" id="water-card"><span><strong id="water">漏水状态未知</strong><small id="last-alarm">等待事件</small></span><span class="water-light"></span></div>
+    </section>
+    <div class="control-heading"><h2>设备控制</h2><p id="result" role="status">等待你的指令</p></div>
+    <div class="devices">
+      <section class="device">
+        <div class="section-head"><h3>照明</h3><span class="node" id="n1">N1 · 未知</span></div>
+        <div class="row"><span>主灯</span><strong id="light">—</strong></div>
+        <div class="buttons"><button data-action="light" data-value="0">关灯</button><button data-action="light" data-value="100" class="primary">开灯</button></div>
+        <label class="range-label" for="brightness">主灯亮度 <output id="brightness-value">50%</output></label>
+        <div class="range-row"><input id="brightness" type="range" min="1" max="100" value="50"><button data-range="brightness" data-action="light">设置</button></div>
+        <label class="range-label" for="mix"><span>B 路混光 <small id="mix-current">—</small></span><output id="mix-value">50%</output></label>
+        <div class="range-row"><input id="mix" type="range" min="0" max="100" value="50"><button data-range="mix" data-action="mix">设置</button></div>
+        <hr>
+        <div class="row"><span>灯带</span><strong id="rgb-state">—</strong></div>
+        <div class="range-row"><input type="color" id="rgb" value="#ffd18a" aria-label="灯带颜色"><button data-color="rgb" data-action="rgb">设置颜色</button><button data-action="rgb" data-value="0">关闭</button></div>
+        <label class="range-label" for="rgb-level"><span>灯带亮度 <small id="rgb-level-current">—</small></span><output id="rgb-level-value">30%</output></label>
+        <div class="range-row"><input type="range" id="rgb-level" min="0" max="100" value="30"><button data-range="rgb-level" data-action="rgb-level">设置</button></div>
+        <div class="row effect-state"><span>灯效</span><strong id="rgb-effect-current">—</strong></div>
+        <div class="buttons effects"><button data-action="rgb-effect" data-value="0">常亮</button><button data-action="rgb-effect" data-value="1">呼吸</button><button data-action="rgb-effect" data-value="2">流彩</button></div>
+      </section>
+      <section class="device">
+        <div class="section-head"><h3>通风与家电</h3><span class="node" id="n3">N3 · 未知</span></div>
+        <div class="row"><span>排风</span><strong id="fan">—</strong></div>
+        <div class="buttons"><button data-action="fan" data-value="0">关闭</button><button data-action="fan" data-value="1" class="primary">开启</button></div>
+        <label class="range-label" for="fan-speed">风扇 PWM <output id="fan-speed-value">100%</output></label>
+        <div class="range-row"><input id="fan-speed" type="range" min="0" max="100" value="100"><button data-range="fan-speed" data-action="fan-speed">设置</button></div>
+        <div class="readings">
+          <div><span>确认 PWM</span><strong id="speed">—</strong></div>
+          <div><span>转速</span><strong id="rpm">—</strong></div>
+          <div><span>支路电流</span><strong id="current">—</strong></div>
+          <div><span>第二路继电器</span><strong id="aux">—</strong></div>
+        </div>
+        <p class="mode" id="mode">自动排风状态未知</p>
+        <div class="buttons mode-buttons"><button data-action="fan-auto" data-value="0">手动排风</button><button data-action="fan-auto" data-value="1">自动排风</button></div>
+      </section>
+    </div>
+    <section class="scenes">
+      <div class="section-head"><h2>居家场景</h2></div>
+      <div class="scene-grid">
+        <button data-action="scene" data-value="0"><strong>全关</strong><small>停止输出</small></button>
+        <button data-action="scene" data-value="1"><strong>夜灯</strong><small>低亮与暖光</small></button>
+        <button data-action="scene" data-value="2"><strong>回家</strong><small>照度调光与排风联动</small></button>
+        <button data-action="scene" data-value="3"><strong>观影</strong><small>低亮与蓝光</small></button>
+      </div>
+    </section>
+    <footer>网关通过 MQTT 同步星闪 Mesh 节点的业务状态，每次操作以节点执行回执为准。</footer>
+  </main>
+</body>
+</html>
