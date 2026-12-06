@@ -75,6 +75,7 @@
     const active = mqtt.connect(`wss://${options.host}:8084/mqtt`, {
       username: options.username, password: options.password, protocolVersion: 5, clean: true,
       reconnectPeriod: 0, connectTimeout: 8000, keepalive: 20, resubscribe: false, queueQoSZero: false,
+      timerVariant: "native",
     });
     client = active;
     active.on("connect", () => {
