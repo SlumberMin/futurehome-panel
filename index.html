@@ -22,19 +22,7 @@
       </div>
       <div class="clock"><strong id="clock">--:--</strong><span id="date">等待网关校时</span></div>
     </header>
-    <details id="cloud-settings" class="cloud-settings" open>
-      <summary>公网连接</summary>
-      <form id="cloud-form" autocomplete="off">
-        <label>MQTT 地址<input id="cloud-host" required maxlength="96" placeholder="部署的 emqxsl.cn 地址" spellcheck="false" autocapitalize="none"></label>
-        <label>手机端账号<input id="cloud-user" required maxlength="32" spellcheck="false" autocapitalize="none"></label>
-        <label>MQTT 密码<input id="cloud-password" required maxlength="64" type="password" autocomplete="off"></label>
-        <div class="cloud-buttons">
-          <button type="submit" class="primary">连接</button>
-          <button id="cloud-disconnect" type="button" disabled>断开</button>
-        </div>
-      </form>
-      <p id="cloud-status" role="status">通过加密 WebSocket 连接 EMQX</p>
-    </details>
+    <p id="cloud-status" role="status">请使用项目专用链接打开公网控制页</p>
     <section class="environment" aria-label="实时环境">
       <div class="section-head"><h2>家里的空气</h2><span id="n2" class="node">N2 · 未知</span></div>
       <div class="metrics">
@@ -43,9 +31,12 @@
         <div><span>环境照度</span><strong id="lux">—</strong><small>lx</small></div>
       </div>
       <div class="air"><span>TVOC 原始值 <b id="tvoc">—</b></span><span>甲醛原始值 <b id="hcho">—</b></span><span>CO₂eq <b id="co2">—</b> ppm</span></div>
-      <div class="water" id="water-card"><span><strong id="water">漏水状态未知</strong><small id="last-alarm">等待事件</small></span><span class="water-light"></span></div>
+      <div class="water" id="water-card"><span><strong id="water">漏水状态未知</strong><small id="last-alarm">等待事件</small></span><button data-action="mute" data-value="0" id="mute-button">消音</button></div>
     </section>
-    <div class="control-heading"><h2>设备控制</h2><p id="result" role="status">等待你的指令</p></div>
+    <nav class="section-links" aria-label="页面导航">
+      <a href="#controls">设备</a><a href="#scenes">场景</a><a href="#history">历史</a>
+    </nav>
+    <div class="control-heading" id="controls"><h2>设备控制</h2><p id="result" role="status">等待你的指令</p></div>
     <div class="devices">
       <section class="device">
         <div class="section-head"><h3>照明</h3><span class="node" id="n1">N1 · 未知</span></div>
@@ -53,7 +44,8 @@
         <div class="buttons"><button data-action="light" data-value="0">关灯</button><button data-action="light" data-value="100" class="primary">开灯</button></div>
         <label class="range-label" for="brightness">主灯亮度 <output id="brightness-value">50%</output></label>
         <div class="range-row"><input id="brightness" type="range" min="1" max="100" value="50"><button data-range="brightness" data-action="light">设置</button></div>
-        <label class="range-label" for="mix"><span>B 路混光 <small id="mix-current">—</small></span><output id="mix-value">50%</output></label>
+        <label class="range-label" for="mix"><span>主灯冷暖 <small id="mix-current">—</small></span><output id="mix-value">冷光 50%</output></label>
+        <div class="buttons effects" aria-label="主灯色温预设"><button data-action="mix" data-value="0">暖光</button><button data-action="mix" data-value="50">中性</button><button data-action="mix" data-value="100">冷光</button></div>
         <div class="range-row"><input id="mix" type="range" min="0" max="100" value="50"><button data-range="mix" data-action="mix">设置</button></div>
         <hr>
         <div class="row"><span>灯带</span><strong id="rgb-state">—</strong></div>
@@ -64,8 +56,8 @@
         <div class="buttons effects"><button data-action="rgb-effect" data-value="0">常亮</button><button data-action="rgb-effect" data-value="1">呼吸</button><button data-action="rgb-effect" data-value="2">流彩</button></div>
       </section>
       <section class="device">
-        <div class="section-head"><h3>通风与家电</h3><span class="node" id="n3">N3 · 未知</span></div>
-        <div class="row"><span>排风</span><strong id="fan">—</strong></div>
+        <div class="section-head"><h3>排风</h3><span class="node" id="n3">N3 · 未知</span></div>
+        <div class="row"><span>风扇状态</span><strong id="fan">—</strong></div>
         <div class="buttons"><button data-action="fan" data-value="0">关闭</button><button data-action="fan" data-value="1" class="primary">开启</button></div>
         <label class="range-label" for="fan-speed">风扇 PWM <output id="fan-speed-value">100%</output></label>
         <div class="range-row"><input id="fan-speed" type="range" min="0" max="100" value="100"><button data-range="fan-speed" data-action="fan-speed">设置</button></div>
@@ -73,13 +65,33 @@
           <div><span>确认 PWM</span><strong id="speed">—</strong></div>
           <div><span>转速</span><strong id="rpm">—</strong></div>
           <div><span>支路电流</span><strong id="current">—</strong></div>
-          <div><span>第二路继电器</span><strong id="aux">—</strong></div>
         </div>
         <p class="mode" id="mode">自动排风状态未知</p>
         <div class="buttons mode-buttons"><button data-action="fan-auto" data-value="0">手动排风</button><button data-action="fan-auto" data-value="1">自动排风</button></div>
       </section>
+      <section class="device">
+        <div class="section-head"><h3>加湿器</h3><strong class="output-state" id="aux">—</strong></div>
+        <div class="buttons"><button data-action="aux" data-value="0">关闭</button><button data-action="aux" data-value="1" class="primary">开启</button></div>
+        <p class="mode" id="aux-mode">自动加湿状态未知</p>
+        <div class="buttons mode-buttons"><button data-action="aux-auto" data-value="0">手动</button><button data-action="aux-auto" data-value="1">自动</button></div>
+      </section>
+      <section class="device">
+        <div class="section-head"><h3>红外与音乐</h3></div>
+        <label for="ir-slot" class="range-label">红外码槽</label>
+        <select id="ir-slot">
+          <option value="0">槽 1</option>
+          <option value="1">槽 2</option>
+          <option value="2">槽 3</option>
+          <option value="3">槽 4</option>
+        </select>
+        <p class="row ir-status" id="ir-status" aria-live="polite">红外状态未知</p>
+        <div class="buttons"><button data-action="ir-learn" data-select="ir-slot">学习</button><button data-action="ir-send" data-select="ir-slot">发送</button></div>
+        <hr>
+        <div class="row"><span>TF 卡音乐</span></div>
+        <div class="buttons effects"><button data-action="music" data-value="1">播放</button><button data-action="music" data-value="2">下首</button><button data-action="music" data-value="0">停止</button></div>
+      </section>
     </div>
-    <section class="scenes">
+    <section class="scenes" id="scenes">
       <div class="section-head"><h2>居家场景</h2></div>
       <div class="scene-grid">
         <button data-action="scene" data-value="0"><strong>全关</strong><small>停止输出</small></button>
@@ -88,7 +100,22 @@
         <button data-action="scene" data-value="3"><strong>观影</strong><small>低亮与蓝光</small></button>
       </div>
     </section>
-    <footer>网关通过 MQTT 同步星闪 Mesh 节点的业务状态，每次操作以节点执行回执为准。</footer>
+    <section class="history" id="history" aria-label="历史数据">
+      <div class="section-head">
+        <h2>环境历史</h2>
+        <div class="history-period" role="group" aria-label="图表时间范围">
+          <button type="button" data-hours="1" aria-pressed="true">1 小时</button>
+          <button type="button" data-hours="24" aria-pressed="false">24 小时</button>
+        </div>
+      </div>
+      <p class="chart-status" id="history-status">等待历史数据</p>
+      <div class="trend-grid" id="trends" hidden>
+        <figure><figcaption>室温 °C</figcaption><canvas id="temperature-trend" aria-label="室温历史趋势"></canvas></figure>
+        <figure><figcaption>湿度 %RH</figcaption><canvas id="humidity-trend" aria-label="湿度历史趋势"></canvas></figure>
+      </div>
+      <h3>漏水记录</h3>
+      <ul id="alarms"><li>暂无记录</li></ul>
+    </section>
   </main>
 </body>
 </html>
